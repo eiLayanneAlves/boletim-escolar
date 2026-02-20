@@ -1,0 +1,199 @@
+boletim-escolar/
+│
+├── server.js
+├── database.js
+├── package.json
+└── escola.db (criado automaticamente)
+
+{
+  "name": "boletim-escolar",
+  "version": "1.0.0",
+  "description": "Sistema de boletim escolar com histórico e registro disciplinar",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "sqlite3": "^5.1.6"
+  }
+}
+npm install
+import sqlite3 from 'sqlite3';
+
+const db = new sqlite3.Database('./escola.db');
+
+db.serialize(() => {
+  db.run(`
+    CREATE TABLE IF NOT EXISTS alunos (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      nome TEXT,
+      serie TEXT
+    )
+  `);
+
+  db.run(`
+    CREATE TABLE IF NOT EXISTS historico (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      aluno_id INTEGER,
+      disciplina TEXT,
+      nota REAL,
+      FOREIGN KEY (aluno_id) REFERENCES alunos(id)
+    )
+  `);
+
+  db.run(`
+    CREATE TABLE IF NOT EXISTS disciplinar (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      aluno_id INTEGER,
+      ocorrencia TEXT,
+      data TEXT,
+      FOREIGN KEY (aluno_id) REFERENCES alunos(id)
+    )
+  `);
+});
+
+import express from 'express';
+import db from './database.js';
+
+const app = express();
+app.use(express.json());
+
+/* Cadastrar aluno */
+app.post('/alunos', (req, res) => {
+  const { nome, serie } = req.body;
+  db.run(
+    `INSERT INTO alunos (nome, serie) VALUES (?, ?)`,
+    [nome, serie],
+    function (err) {
+      if (err) return res.status(500).json(err);
+      res.json({ id: this.lastID, nome, serie });
+    }
+  );
+});
+
+/* Adicionar nota no histórico */
+app.post('/historico', (req, res) => {
+  const { aluno_id, disciplina, nota } = req.body;
+  db.run(
+    `INSERT INTO historico (aluno_id, disciplina, nota) VALUES (?, ?, ?)`,
+    [aluno_id, disciplina, nota],
+    function (err) {
+      if (err) return res.status(500).json(err);
+      res.json({ message: "Nota adicionada com sucesso" });
+    }
+  );
+});
+
+/* Registrar ocorrência disciplinar */
+app.post('/disciplinar', (req, res) => {
+  const { aluno_id, ocorrencia, data } = req.body;
+  db.run(
+    `INSERT INTO disciplinar (aluno_id, ocorrencia, data) VALUES (?, ?, ?)`,
+    [aluno_id, ocorrencia, data],
+    function (err) {
+      if (err) return res.status(500).json(err);
+      res.json({ message: "Ocorrência registrada com sucesso" });
+    }
+  );
+});
+
+/* Buscar aluno completo */
+app.get('/alunos/:id', (req, res) => {
+  const id = req.params.id;
+
+  db.all(`SELECT * FROM alunos WHERE id = ?`, [id], (err, aluno) => {
+    if (err) return res.status(500).json(err);
+
+    db.all(`SELECT * FROM historico WHERE aluno_id = ?`, [id], (err, historico) => {
+      db.all(`SELECT * FROM disciplinar WHERE aluno_id = ?`, [id], (err, disciplinar) => {
+        res.json({
+          aluno,
+          historico,
+          disciplinar
+        });
+      });
+    });
+  });
+});
+
+app.listen(3000, () => {
+  console.log("Servidor rodando em http://localhost:3000");
+});
+
+import express from 'express';
+import db from './database.js';
+
+const app = express();
+app.use(express.json());
+
+/* Cadastrar aluno */
+app.post('/alunos', (req, res) => {
+  const { nome, serie } = req.body;
+  db.run(
+    `INSERT INTO alunos (nome, serie) VALUES (?, ?)`,
+    [nome, serie],
+    function (err) {
+      if (err) return res.status(500).json(err);
+      res.json({ id: this.lastID, nome, serie });
+    }
+  );
+});
+
+/* Adicionar nota no histórico */
+app.post('/historico', (req, res) => {
+  const { aluno_id, disciplina, nota } = req.body;
+  db.run(
+    `INSERT INTO historico (aluno_id, disciplina, nota) VALUES (?, ?, ?)`,
+    [aluno_id, disciplina, nota],
+    function (err) {
+      if (err) return res.status(500).json(err);
+      res.json({ message: "Nota adicionada com sucesso" });
+    }
+  );
+});
+
+/* Registrar ocorrência disciplinar */
+app.post('/disciplinar', (req, res) => {
+  const { aluno_id, ocorrencia, data } = req.body;
+  db.run(
+    `INSERT INTO disciplinar (aluno_id, ocorrencia, data) VALUES (?, ?, ?)`,
+    [aluno_id, ocorrencia, data],
+    function (err) {
+      if (err) return res.status(500).json(err);
+      res.json({ message: "Ocorrência registrada com sucesso" });
+    }
+  );
+});
+
+/* Buscar aluno completo */
+app.get('/alunos/:id', (req, res) => {
+  const id = req.params.id;
+
+  db.all(`SELECT * FROM alunos WHERE id = ?`, [id], (err, aluno) => {
+    if (err) return res.status(500).json(err);
+
+    db.all(`SELECT * FROM historico WHERE aluno_id = ?`, [id], (err, historico) => {
+      db.all(`SELECT * FROM disciplinar WHERE aluno_id = ?`, [id], (err, disciplinar) => {
+        res.json({
+          aluno,
+          historico,
+          disciplinar
+        });
+      });
+    });
+  });
+});
+
+app.listen(3000, () => {
+  console.log("Servidor rodando em http://localhost:3000");
+});
+npm install
+npm start
+{
+  "nome": "Maria Silva",
+  "serie": "2º Ano"
+}
+
+export default db;
